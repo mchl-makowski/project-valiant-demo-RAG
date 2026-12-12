@@ -45,9 +45,7 @@ RERANK_CANDIDATES: Final[int] = 30  # fused hits requested from Azure Search
 RERANK_TOP_N: Final[int] = 8  # chunks kept after the LLM rerank
 RERANK_CONTENT_CHARS: Final[int] = 1200  # per-candidate truncation in the rerank prompt
 
-# Field names in the Azure AI Search index. These match the schema built by the
-# in-repo ingestion pipeline (knowledge_base/ingestion/indexing_job.py). Override
-# per-index by changing the constants here if the index schema changes.
+# Field names in the Azure AI Search index.
 SEARCH_CONTENT_FIELD: Final[str] = "content"
 SEARCH_PAGE_NUMBER_FIELD: Final[str] = "page"
 SEARCH_URL_FIELD: Final[str] = "filePath"
@@ -492,8 +490,6 @@ async def get_information_from_rag_documents(
             )
             return f"No information was found for the query '{query}' in the get_information_from_rag_documents tool"
 
-        # `user_question` may be absent when the tool is exercised outside the
-        # graph (e.g. scripts/debug_hybrid_search.py passes a minimal state).
         chunks = await _rerank_chunks(
             query=query,
             user_question=state.get("user_question", ""),

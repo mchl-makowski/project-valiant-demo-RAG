@@ -46,8 +46,8 @@ set the variables directly in a PowerShell session via `$env:NAME = "..."`.
 
 > **All `AZURE_*` variables are required** (they have no default values). The settings
 > (`settings = BackendSettings()`) are built at application startup, so **a missing value for any one of
-> them means the application will not start** — this also applies to CLI mode (`python main.py chat`),
-> even with `--mock-rag`. The simplest path: copy `.env.example` (it contains the complete set of keys)
+> them means the application will not start** — this also applies to CLI mode (`python main.py chat`).
+> The simplest path: copy `.env.example` (it contains the complete set of keys)
 > and fill it in.
 
 ### Environment variables
@@ -65,10 +65,6 @@ set the variables directly in a PowerShell session via `$env:NAME = "..."`.
 | `API_PORT` | ⬜ no | `7861` | host port in Docker (mapped to 8000 in the container) |
 | `SERVER_HOST` | ⬜ no | `0.0.0.0` | server host (locally) |
 
-
-> In `--mock-rag` mode the `AZURE_SEARCH_*` keys must **exist** in `.env` (they may have empty values —
-> `.env.example` already contains them), but `AZURE_OPENAI_*` must be real, because the main agent
-> actually calls Azure OpenAI.
 
 ## Running locally (without Docker)
 
@@ -106,20 +102,16 @@ as JSON (the same logic as `POST /api/chat/get_answer`):
 
 ```powershell
 cd app
-uv run python main.py chat                                   # default question (IT service desk), real RAG
-uv run python main.py chat -q "Your question" --mock-rag     # custom question, mocked RAG (skips Azure Search)
-uv run python main.py chat --mock-rag --user-id error        # mocked "no results in the documents" path
+uv run python main.py chat                     # default question (IT service desk)
+uv run python main.py chat -q "Your question"  # custom question
 ```
 
 Flags:
 
 - `-q` / `--question` — the question for the agent (defaults to a sample IT service desk question).
-- `--mock-rag` / `--no-mock-rag` — mock the RAG (defaults to `--no-mock-rag`, i.e. the real sub-agent;
-  `--mock-rag` returns a canned response without Azure AI Search).
-- `--user-id error` — in mock mode, forces the "no results" path.
 
-> The application requires the **complete** set of `AZURE_*` variables (settings load at import). Without
-> `--mock-rag`, working `AZURE_SEARCH_*` keys are also needed.
+> The application requires the **complete** set of `AZURE_*` variables (settings load at import), and
+> working `AZURE_OPENAI_*` and `AZURE_SEARCH_*` keys.
 
 ## Running in Docker
 
@@ -182,7 +174,6 @@ shutdown requires editing the tool list.
 
 | What you disable | Where | How |
 |---|---|---|
-| **The whole RAG** (a stub — skips the sub-agent and Azure AI Search) | [app/agents/rag/rag_tool.py:24](app/agents/rag/rag_tool.py#L24) — the `MOCK_RAG` constant | Set `MOCK_RAG = True` (the tool returns a canned, artificial response). From the CLI: the `--mock-rag` / `--no-mock-rag` flag ([app/main.py:89](app/main.py#L89)). |
 | **Hybrid search** (Azure AI Search) — `get_information_from_rag_documents` | [app/agents/rag/agent.py](app/agents/rag/agent.py) — the entry in `RagAgent._get_tools()` | Comment out / remove the `get_information_from_rag_documents,` entry from the list returned by `_get_tools()`. |
 
 The `RagAgent._get_tools()` method ([app/agents/rag/agent.py](app/agents/rag/agent.py))
@@ -191,7 +182,7 @@ commenting out an entry effectively takes that tool away from the agent.
 
 > Leaving the `AZURE_SEARCH_*` variables empty does **not** disable the tool "gracefully" — it will
 > still be registered and will return a runtime error when something tries to use it. To permanently
-> disable a given search, edit `_get_tools()` (or `MOCK_RAG` for the whole RAG).
+> disable a given search, edit `_get_tools()`.
 
 ## Project structure / further reading
 
