@@ -1,5 +1,11 @@
 from enum import StrEnum
 
+# Fixed reply returned when the RAG tool was called but found nothing in the documents.
+NO_INFO_REPLY = (
+    "I could not find information about this in the internal documents. "
+    "Please rephrase the question or contact the service desk."
+)
+
 
 class ChatNames(StrEnum):
     # Agent steps

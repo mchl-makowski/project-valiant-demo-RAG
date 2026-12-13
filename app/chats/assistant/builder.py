@@ -20,7 +20,9 @@ from libs.utils.langchain import (
     GPTModels,
     LLMInfrastructureProvider,
 )
-from chats.utils.names import ChatNames, ContextNames
+from agents.rag.names import RagNames
+from agents.rag.rag_tool import rag_agent_tool
+from chats.utils.names import NO_INFO_REPLY, ChatNames, ContextNames
 from .parser import ChatParser
 from .prompts import prompt_system_chat, prompt_final_answer
 
@@ -321,6 +323,17 @@ class ChatBuilder:
                 },
             ),
         )
+
+        # The RAG tool was called but found no documents: give a fixed reply
+        # instead of letting the model answer without grounding.
+        rag_called = any(
+            call["name"] == rag_agent_tool.name
+            for message in raw_result[ChatNames.user_messages_key]
+            for call in getattr(message, "tool_calls", None) or []
+        )
+        rag_references = raw_result.get(ChatNames.references_config_key) or {}
+        if rag_called and not rag_references.get(RagNames.main_references_key):
+            return [{"type": "text", "text": NO_INFO_REPLY, "annotations": []}]
 
         parser = ChatParser()
         parsed_output_new = parser.parse_raw_model_output(raw_result)
